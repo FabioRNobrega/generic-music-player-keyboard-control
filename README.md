@@ -12,6 +12,14 @@ Control media playback and system volume from any keyboard, even one without med
 
 The shortcuts work in any app and with any player the desktop can control. That includes Spotify, VLC, Elisa and browser tabs such as YouTube. They act on the player that is currently playing.
 
+## Who is this for?
+
+- Your keyboard has **no media keys** (no play/pause, next track or volume keys), like many compact, 60% or laptop keyboards and the **Steam Deck** in Desktop Mode.
+- You want **global keyboard shortcuts** to control Spotify, YouTube, VLC or any MPRIS player **without switching windows**.
+- You'd rather not use a third-party key remapper, a background daemon or a tool that reads every keystroke.
+
+Common searches this answers: *"media keys on a keyboard without media keys"*, *"global play/pause shortcut on Linux"*, *"change volume with the keyboard on KDE Plasma"*, *"Steam Deck Desktop Mode media keys"*, *"Ctrl+Alt+arrow to skip track"*.
+
 ## Supported platforms
 
 | Platform | Status |
