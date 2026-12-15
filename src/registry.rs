@@ -36,6 +36,26 @@ pub trait ShortcutRegistry {
     fn set_keys(&mut self, action: &ActionId, keys: &[KeySeq]) -> Result<()>;
     /// Every action currently using `key` (a single combination).
     fn actions_using(&self, key: i32) -> Result<Vec<ActionId>>;
+
+    /// Apply pending changes to the running session. Called once at the end of
+    /// install and uninstall (before the state directory is removed).
+    /// KDE stores changes immediately, so the default does nothing.
+    fn commit(&mut self) -> Result<()> {
+        Ok(())
+    }
+    /// Why a bound `key` is not working right now, if the backend can tell
+    /// (for example "Accessibility not granted"). `None` means healthy.
+    fn health(&self, _key: i32) -> Option<String> {
+        None
+    }
+    /// Extra backend-specific lines printed by install before any change.
+    fn install_notice(&self) -> Option<String> {
+        None
+    }
+    /// A friendly name for an action owned by the system, if known.
+    fn describe(&self, _action: &ActionId) -> Option<String> {
+        None
+    }
 }
 
 /// Normalise a sequence to the 4-slot zero-padded form.
@@ -57,6 +77,10 @@ pub mod fake {
     #[derive(Default, Clone, Debug)]
     pub struct InMemoryRegistry {
         pub actions: BTreeMap<ActionId, Vec<KeySeq>>,
+        /// Number of `commit` calls, and the action count at each call.
+        pub commits: Vec<usize>,
+        /// Simulated backend health problems, by key.
+        pub unhealthy: BTreeMap<i32, String>,
     }
 
     impl InMemoryRegistry {
@@ -81,6 +105,13 @@ pub mod fake {
                 .filter(|(_, ks)| ks.iter().any(|s| s.contains(&key)))
                 .map(|(a, _)| a.clone())
                 .collect())
+        }
+        fn commit(&mut self) -> Result<()> {
+            self.commits.push(self.actions.len());
+            Ok(())
+        }
+        fn health(&self, key: i32) -> Option<String> {
+            self.unhealthy.get(&key).cloned()
         }
     }
 }

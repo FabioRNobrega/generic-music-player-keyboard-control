@@ -2,14 +2,17 @@
 name = "global-media-shortcuts"
 version = "0.1.0"
 edition = "2021"
-description = "Global multimedia keyboard shortcuts (Ctrl+Alt+Space/arrows) for desktops without media keys"
+description = "Global media keyboard shortcuts (Ctrl+Alt or Cmd+Option + Space/arrows) for keyboards without media keys"
 license = "MIT"
 rust-version = "1.80"
 
 [dependencies]
-zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# KDE backend only (D-Bus to kglobalaccel). macOS uses system frameworks via FFI.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
 
 [profile.release]
 opt-level = "z"

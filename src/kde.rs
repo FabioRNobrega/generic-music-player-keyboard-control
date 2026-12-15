@@ -1,3 +1,4 @@
+#![cfg(target_os = "linux")]
 //! KDE Plasma 6 backend: talks to `org.kde.kglobalaccel` on the session bus.
 //! All KDE/D-Bus-specific code lives here.
 

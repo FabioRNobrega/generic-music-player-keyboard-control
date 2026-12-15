@@ -103,7 +103,7 @@ pub fn same_keys(a: &[KeySeq], b: &[KeySeq]) -> bool {
 mod tests {
     use super::*;
     use crate::registry::fake::InMemoryRegistry;
-    use crate::shortcuts::{encode, BINDINGS};
+    use crate::shortcuts::{encode, KDE_BINDINGS as BINDINGS, MAC_BINDINGS};
 
     const VOL_UP: i32 = 0x0100_0072; // Qt::Key_VolumeUp
     const PLAY: i32 = 0x0100_0080; // Qt::Key_MediaTogglePlayPause
@@ -205,5 +205,50 @@ mod tests {
         let r = plan_uninstall(&reg, &backup).unwrap();
         assert!(r.contains(&Restore::Skip { action: a, current: vec![seq(0x99)] }));
         assert_eq!(r.iter().filter(|x| matches!(x, Restore::Apply { .. })).count(), 4);
+    }
+
+    // macOS shape: a system shortcut (symbolichotkeys/65, Cmd+Option+Space)
+    // and the agent's media/* actions, empty before install.
+    fn mac() -> InMemoryRegistry {
+        InMemoryRegistry::default().with("symbolichotkeys", "65", &[k("Meta+Alt+Space")])
+    }
+
+    #[test]
+    fn mac_install_overrides_system_shortcut() {
+        let mut reg = mac();
+        let plan = plan_install(&reg, &MAC_BINDINGS).unwrap();
+        assert_eq!(plan.conflicts.len(), 1);
+        assert_eq!(plan.conflicts[0].owner, ActionId::new("symbolichotkeys", "65"));
+        assert_eq!(plan.changes.len(), 6);
+        apply(&mut reg, &plan);
+        assert!(reg.get_keys(&ActionId::new("symbolichotkeys", "65")).unwrap().is_empty());
+        assert_eq!(plan_install(&reg, &MAC_BINDINGS).unwrap(), InstallPlan::default());
+    }
+
+    #[test]
+    fn mac_uninstall_restores_system_shortcut_and_empties_agent() {
+        let original = mac();
+        let mut reg = original.clone();
+        let plan = plan_install(&reg, &MAC_BINDINGS).unwrap();
+        let backup = apply(&mut reg, &plan);
+        for r in plan_uninstall(&reg, &backup).unwrap() {
+            match r {
+                Restore::Apply { action, keys } => reg.set_keys(&action, &keys).unwrap(),
+                Restore::Skip { .. } => panic!("unexpected skip"),
+            }
+        }
+        assert_eq!(reg.get_keys(&ActionId::new("symbolichotkeys", "65")).unwrap(), vec![seq(k("Meta+Alt+Space"))]);
+        assert!(MAC_BINDINGS.iter().all(|b| reg.get_keys(&b.action_id()).unwrap().is_empty()));
+    }
+
+    #[test]
+    fn mac_hand_reenabled_system_shortcut_is_skipped() {
+        let mut reg = mac();
+        let plan = plan_install(&reg, &MAC_BINDINGS).unwrap();
+        let backup = apply(&mut reg, &plan);
+        let a = ActionId::new("symbolichotkeys", "65");
+        reg.set_keys(&a, &[seq(0x41)]).unwrap(); // user rebound it by hand
+        let r = plan_uninstall(&reg, &backup).unwrap();
+        assert!(r.contains(&Restore::Skip { action: a, current: vec![seq(0x41)] }));
     }
 }

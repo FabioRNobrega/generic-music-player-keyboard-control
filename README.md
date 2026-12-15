@@ -2,42 +2,45 @@
 
 Control media playback and system volume from any keyboard, even one without media keys, using five global shortcuts:
 
-| Shortcut | Action |
-|---|---|
-| Ctrl + Alt + Space | Play/Pause |
-| Ctrl + Alt + ↑ | Volume up (hold to keep changing) |
-| Ctrl + Alt + ↓ | Volume down (hold to keep changing) |
-| Ctrl + Alt + ← | Previous track |
-| Ctrl + Alt + → | Next track |
+| Linux (KDE) | macOS | Action |
+|---|---|---|
+| Ctrl + Alt + Space | ⌘ Cmd + ⌥ Option + Space | Play/Pause |
+| Ctrl + Alt + ↑ | ⌘ + ⌥ + ↑ | Volume up (hold to keep changing) |
+| Ctrl + Alt + ↓ | ⌘ + ⌥ + ↓ | Volume down (hold to keep changing) |
+| Ctrl + Alt + ← | ⌘ + ⌥ + ← | Previous track |
+| Ctrl + Alt + → | ⌘ + ⌥ + → | Next track |
 
-The shortcuts work in any app and with any player the desktop can control. That includes Spotify, VLC, Elisa and browser tabs such as YouTube. They act on the player that is currently playing.
+> **Mac with Control and Command swapped?** If you swapped them in System Settings → Keyboard → Keyboard Shortcuts → Modifier Keys (common with PC keyboards), press the physical **Ctrl + Alt** keys on that keyboard, the same as on Linux.
+
+The shortcuts work in any app and with any player the desktop can control. That includes Spotify, Apple Music, VLC, Elisa and browser tabs such as YouTube. They act on the player that is currently playing.
 
 ## Who is this for?
 
-- Your keyboard has **no media keys** (no play/pause, next track or volume keys), like many compact, 60% or laptop keyboards and the **Steam Deck** in Desktop Mode.
-- You want **global keyboard shortcuts** to control Spotify, YouTube, VLC or any MPRIS player **without switching windows**.
-- You'd rather not use a third-party key remapper, a background daemon or a tool that reads every keystroke.
+- Your keyboard has **no media keys** (no play/pause, next track or volume keys), like many compact, 60% or laptop keyboards, PC keyboards on a Mac, and the **Steam Deck** in Desktop Mode.
+- You want **global keyboard shortcuts** to control Spotify, YouTube, Apple Music, VLC or any other player **without switching windows**.
+- You'd rather not use a third-party key remapper or a tool that reads every keystroke.
 
-Common searches this answers: *"media keys on a keyboard without media keys"*, *"global play/pause shortcut on Linux"*, *"change volume with the keyboard on KDE Plasma"*, *"Steam Deck Desktop Mode media keys"*, *"Ctrl+Alt+arrow to skip track"*.
+Common searches this answers: *"media keys on a keyboard without media keys"*, *"global play/pause shortcut on Linux"*, *"change volume with the keyboard on KDE Plasma"*, *"Steam Deck Desktop Mode media keys"*, *"Ctrl+Alt+arrow to skip track"*, *"media keys for a PC keyboard on Mac"*, *"global play/pause shortcut on macOS"*.
 
 ## Supported platforms
 
 | Platform | Status |
 |---|---|
 | Linux – KDE Plasma 6 (SteamOS Desktop Mode, Arch, Debian, Ubuntu…) | ✅ Supported |
+| macOS 13 Ventura or later (Apple Silicon) | ✅ Supported |
 | Linux – GNOME and other desktops | 🗓 Planned |
 | Windows 10/11 | 🗓 Planned |
-| macOS | 🗓 Planned |
 | SteamOS Gaming Mode | ❌ Not planned |
 
 On an unsupported system, `make install` stops with a message and changes nothing.
 
 ## Requirements
 
-- KDE Plasma 6 desktop session.
 - `make`.
 - **Podman** (included in SteamOS) **or Docker**. These are used only to compile the tool in a pinned, reproducible environment. Nothing runs in a container afterwards.
   - Without either, the installer uses `cargo` if you already have it. If you don't, it installs a Rust toolchain into `~/.cargo`, without root.
+- **Linux:** a KDE Plasma 6 desktop session.
+- **macOS:** the Xcode Command Line Tools (`xcode-select --install`). The build uses their macOS SDK, read-only.
 
 You **don't** need Rust installed, and you never need `sudo`.
 
@@ -49,11 +52,28 @@ cd generic-music-player-keyboard-control
 make install
 ```
 
-This builds a single self-contained binary and installs it to `~/.local/bin/global-media-shortcuts`. It then registers the shortcuts with KDE. They work immediately and survive reboots.
+This builds the tool and installs it for your user only. The shortcuts work immediately and survive reboots.
 
-> **Heads-up:** if another shortcut already uses one of these five key combinations, it is **always overridden**. The installer prints each overridden shortcut before changing it. Uninstalling gives them back.
+- **Linux:** a single self-contained binary in `~/.local/bin/global-media-shortcuts`, which registers the shortcuts with KDE.
+- **macOS:** a small background app, `~/Applications/Global Media Shortcuts.app` (no Dock or menu-bar icon), linked from `~/.local/bin/global-media-shortcuts`, started at login.
 
-Your existing media keys (for example Volume Up on a media keyboard) keep working. The new combinations are added alongside them.
+> **Heads-up:** if another system shortcut already uses one of these five key combinations, it is **always overridden**. The installer prints each overridden shortcut before changing it. Uninstalling gives them back. On macOS this is usually **"Show Finder search window"** (⌘⌥Space).
+
+Your existing media keys (for example F7–F12 on a Mac or Volume Up on a media keyboard) keep working. The new combinations are added alongside them.
+
+### macOS: one-time permission
+
+The first `make install` on a Mac ends with a short **"One more step"** message:
+
+1. macOS shows the notification **"Background Items Added"** for "Global Media Shortcuts". This is the small agent that listens for the five shortcuts.
+2. macOS asks whether **"Global Media Shortcuts" may control this computer using accessibility features**. Click **Open System Settings** (the installer also opens it for you).
+3. In **Privacy & Security → Accessibility**, turn on **Global Media Shortcuts** and confirm with Touch ID or your password.
+
+The shortcuts work as soon as the switch is on. macOS requires this permission to let an app send the media keys. It does **not** let the tool read what you type.
+
+Reinstalling the same version keeps the permission. After an update, macOS treats the new app as different and asks once more; the installer tells you when that happens.
+
+**App shortcuts on macOS:** some apps use ⌘⌥ + arrows inside their own windows, for example VS Code (switch editor, add cursor) and Chrome (switch tab). While this tool is installed, those combinations control media instead.
 
 ## Commands
 
@@ -65,38 +85,47 @@ Run `make` or `make help` to list all targets.
 make status
 ```
 
+Each shortcut shows `active`, or `NOT active` with the reason (for example `Accessibility not granted` on macOS).
+
 ## Uninstall
 
 ```sh
 make uninstall      # restores every shortcut exactly as it was before installing
-make clean          # optional: removes build output and the build image
+make clean          # optional: removes build output and the build images
 ```
 
-If you changed one of the affected shortcuts by hand in System Settings after installing, uninstall leaves your change alone and tells you so.
+If you changed one of the affected shortcuts by hand in System Settings after installing, uninstall leaves your change alone and tells you so. On macOS, uninstall also stops the agent and removes it from Login Items and from the Accessibility list.
 
 ## How it works
 
-KDE already has built-in actions for volume and media control: the ones dedicated media keys trigger. This tool adds the five Ctrl+Alt combinations as extra keys on those actions, through KDE's shortcut service (`kglobalaccel`). As a result:
+**Linux (KDE).** KDE already has built-in actions for volume and media control: the ones dedicated media keys trigger. This tool adds the five Ctrl+Alt combinations as extra keys on those actions, through KDE's shortcut service (`kglobalaccel`). **Nothing keeps running in the background**: KDE stores the shortcuts itself.
+
+**macOS.** macOS has no setting that binds a key to the media actions, so a tiny agent (started at login by `launchd`) registers the five ⌘⌥ combinations with the system hot-key service. When you press one, it sends the same media key event as the F7–F12 keys.
+
+On both systems:
 
 - volume steps, the on-screen display and hold-to-repeat behave exactly like real media keys;
-- the desktop decides which player to control;
-- **nothing keeps running in the background**: KDE stores the shortcuts itself.
+- the system decides which player to control.
 
 A backup of everything changed is kept in `~/.local/state/global-media-shortcuts/backup.json` until you uninstall.
 
 ## Privacy
 
 - No telemetry. No network access after installation. The network is used only to download the build image and libraries during the first `make install`.
-- No key logging: the tool never reads your keyboard. It only tells KDE which combinations to listen for.
+- No key logging: the tool never reads your keyboard. It only tells the system which five combinations to listen for. On macOS, the agent is only notified of those five combinations and never sees other keystrokes.
 - No root, no group changes, nothing written outside your home folder.
+- Background process: none on Linux; on macOS one small agent that does nothing until you press one of the five shortcuts.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| `Desktop '…' is not supported yet` | Only KDE Plasma 6 is supported for now. On SteamOS, switch to Desktop Mode. |
+| `Desktop '…' is not supported yet` | Only KDE Plasma 6 and macOS are supported for now. On SteamOS, switch to Desktop Mode. |
 | podman fails on first use | Run `podman system migrate`, or build without containers: `GMS_NO_CONTAINER=1 make install`. |
-| Shortcut does nothing | Run `make status`. Check System Settings → Shortcuts → *Audio Volume* / *Media Controller*. |
+| Shortcut does nothing | Run `make status`. KDE: check System Settings → Shortcuts → *Audio Volume* / *Media Controller*. macOS: check that *Global Media Shortcuts* is on in Privacy & Security → Accessibility. |
+| macOS: `the macOS SDK was not found` | Install the Xcode Command Line Tools: `xcode-select --install`. |
+| macOS: `Accessibility not granted` | Open System Settings → Privacy & Security → Accessibility and turn on *Global Media Shortcuts*. If it is on but still not working, turn it off and on again. |
+| macOS: ⌘⌥Space still opens the Finder search window | Log out and back in once. |
 | `global-media-shortcuts: command not found` | You don't need it on your `PATH`; use `make status`. Or add `~/.local/bin` to your `PATH`. |
 
 ## Development
