@@ -12,7 +12,7 @@ Control media playback and system volume from any keyboard, even one without med
 
 > **Mac with Control and Command swapped?** If you swapped them in System Settings → Keyboard → Keyboard Shortcuts → Modifier Keys (common with PC keyboards), press the physical **Ctrl + Alt** keys on that keyboard, the same as on Linux.
 
-The shortcuts work in any app and with any player the desktop can control. That includes Spotify, Apple Music, VLC, Elisa and browser tabs such as YouTube. They act on the player that is currently playing.
+The shortcuts work globally with players the desktop can control, including supported music apps and browser tabs. The operating system chooses which player receives the media key.
 
 ## Who is this for?
 
@@ -32,7 +32,7 @@ Common searches this answers: *"media keys on a keyboard without media keys"*, *
 | Windows 10/11 | 🗓 Planned |
 | SteamOS Gaming Mode | ❌ Not planned |
 
-On an unsupported system, `make install` stops with a message and changes nothing.
+On Linux, `make install` checks for a KDE session before building. On macOS, the installed program checks the OS version before registering shortcuts.
 
 ## Requirements
 
@@ -47,17 +47,17 @@ You **don't** need Rust installed, and you never need `sudo`.
 ## Install
 
 ```sh
-git clone <this repository>
+git clone https://github.com/FabioRNobrega/generic-music-player-keyboard-control.git
 cd generic-music-player-keyboard-control
 make install
 ```
 
-This builds the tool and installs it for your user only. The shortcuts work immediately and survive reboots.
+This builds the tool and installs it for your user only. On macOS, grant Accessibility permission as described below before using the shortcuts. The agent is configured to start at login; the reboot check on the reference Mac remains open.
 
 - **Linux:** a single self-contained binary in `~/.local/bin/global-media-shortcuts`, which registers the shortcuts with KDE.
 - **macOS:** a small background app, `~/Applications/Global Media Shortcuts.app` (no Dock or menu-bar icon), linked from `~/.local/bin/global-media-shortcuts`, started at login.
 
-> **Heads-up:** if another system shortcut already uses one of these five key combinations, it is **always overridden**. The installer prints each overridden shortcut before changing it. Uninstalling gives them back. On macOS this is usually **"Show Finder search window"** (⌘⌥Space).
+> **Heads-up:** the installer reports conflicting system shortcuts before changing them. On KDE it removes only the conflicting combination; on macOS it disables the conflicting system shortcut while preserving its stored key. Uninstall attempts to restore the original setting unless you changed it afterwards. On macOS this conflict is usually **"Show Finder search window"** (⌘⌥Space); whether the change takes effect without logging out remains to be verified.
 
 Your existing media keys (for example F7–F12 on a Mac or Volume Up on a media keyboard) keep working. The new combinations are added alongside them.
 
@@ -71,7 +71,7 @@ The first `make install` on a Mac ends with a short **"One more step"** message:
 
 The shortcuts work as soon as the switch is on. macOS requires this permission to let an app send the media keys. It does **not** let the tool read what you type.
 
-Reinstalling the same version keeps the permission. After an update, macOS treats the new app as different and asks once more; the installer tells you when that happens.
+Reinstalling an identical build keeps the permission. If the app executable changes, the installer attempts to clear the old Accessibility entry and macOS asks for permission again. If clearing it fails, remove the old entry in System Settings.
 
 **App shortcuts on macOS:** some apps use ⌘⌥ + arrows inside their own windows, for example VS Code (switch editor, add cursor) and Chrome (switch tab). While this tool is installed, those combinations control media instead.
 
@@ -90,11 +90,11 @@ Each shortcut shows `active`, or `NOT active` with the reason (for example `Acce
 ## Uninstall
 
 ```sh
-make uninstall      # restores every shortcut exactly as it was before installing
+make uninstall      # restores backed-up shortcuts unless changed since installation
 make clean          # optional: removes build output and the build images
 ```
 
-If you changed one of the affected shortcuts by hand in System Settings after installing, uninstall leaves your change alone and tells you so. On macOS, uninstall also stops the agent and removes it from Login Items and from the Accessibility list.
+If you changed one of the affected shortcuts by hand in System Settings after installing, uninstall leaves your change alone and tells you so. On macOS, uninstall also stops and removes the agent and attempts to remove the Accessibility entry; if that fails, remove it in System Settings.
 
 ## How it works
 
@@ -104,17 +104,17 @@ If you changed one of the affected shortcuts by hand in System Settings after in
 
 On both systems:
 
-- volume steps, the on-screen display and hold-to-repeat behave exactly like real media keys;
+- volume changes use native media events and the system's on-screen display; held volume shortcuts repeat (on macOS the agent uses the system repeat settings);
 - the system decides which player to control.
 
-A backup of everything changed is kept in `~/.local/state/global-media-shortcuts/backup.json` until you uninstall.
+A backup of changed shortcuts is kept in `${XDG_STATE_HOME:-~/.local/state}/global-media-shortcuts/backup.json` until you uninstall.
 
 ## Privacy
 
 - No telemetry. No network access after installation. The network is used only to download the build image and libraries during the first `make install`.
 - No key logging: the tool never reads your keyboard. It only tells the system which five combinations to listen for. On macOS, the agent is only notified of those five combinations and never sees other keystrokes.
 - No root, no group changes, nothing written outside your home folder.
-- Background process: none on Linux; on macOS one small agent that does nothing until you press one of the five shortcuts.
+- Background process: none on Linux; on macOS one small agent responds to the five shortcuts and checks Accessibility periodically until permission is granted.
 
 ## Troubleshooting
 
@@ -130,7 +130,7 @@ A backup of everything changed is kept in `~/.local/state/global-media-shortcuts
 
 ## Development
 
-See [AGENTS.md](AGENTS.md) for the code layout and conventions, and [specs/Roadmap.md](specs/Roadmap.md) for the plan. Run the tests with `make test`; they run in the same pinned container.
+See [AGENTS.md](AGENTS.md) for the code layout and conventions, and [specs/Roadmap.md](specs/Roadmap.md) for the plan and outstanding validation. `make test` runs unit tests in the pinned container; on macOS it also type-checks the Apple Silicon target. `make build` builds into `dist/` without installing. Set `GMS_NO_CONTAINER=1` to use the host toolchain instead. The macOS container build mounts the host SDK read-only and does not put it in the image.
 
 ## License
 
